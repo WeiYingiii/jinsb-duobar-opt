@@ -1,4 +1,4 @@
-// DuoBar 2.1.5 优化版 — 适配 iPhone 16 Pro Max（120Hz，scale 3）/ iOS 27.2.1
+// DuoBar 2.1.6 优化版 — 适配 iPhone 16 Pro Max（120Hz，scale 3）/ iOS 27.2.1
 // Same drawing/geometry as com.34306.duobar 2.0-beta.1; only scheduling/caching changed:
 //  1) Render cache stored on the duo layer's name. (The original WeakMap was keyed by the
 //     JS proxy wrapper, which jinsb recreates on every message, so it never hit and all
@@ -29,6 +29,7 @@ let airplaneMode = false;
 let batteryPct = 100;
 let batteryCharging = false;
 let lowPower = false;
+let cellType = "";   // 蜂窝网络类型（5G/4G/LTE…），从状态栏文字标签捕获
 
 const DEG = d => d * Math.PI / 180.0;
 const TAG = 0x44554F;
@@ -121,8 +122,17 @@ function walkTree(view, host, rightEdgeX, active, state, subsIn) {
 
     if (!state.sigColor && cn.includes("SignalView")) {
       try { const c = sub.valueForKey_("activeColor"); if (c) state.sigColor = c; } catch (e) {}
-    } else if (!state.sigColor && (cn.includes("String") || cn.includes("Label"))) {
-      try { const c = sub.textColor(); if (c) state.lblColor = c; } catch (e) {}
+    } else if (cn.includes("String") || cn.includes("Label")) {
+      if (!state.sigColor) {
+        try { const c = sub.textColor(); if (c) state.lblColor = c; } catch (e) {}
+      }
+      // Wi-Fi 断开/关闭时捕获蜂窝类型文字（5G/4G/LTE/SOS…），画到圈圈中间
+      if (wifiState <= 0 && !airplaneMode && !state.cellType) {
+        try {
+          const t = String(sub.text() || "").trim();
+          if (/^(5G\+?|5GA|5G UC|5G UW|4G|LTE|3G|2G|EDGE|GPRS|E|G|1x|SOS|无服务)$/i.test(t)) state.cellType = t.toUpperCase();
+        } catch (e) {}
+      }
     }
 
     let childSubs = null;
@@ -182,7 +192,7 @@ function renderDuo(duo, tint, sz) {
   if (mode === "自适应") {
     try { tintKey = String(active.description()); } catch (e) { tintKey = "自适应?"; }
   }
-  const key = [sz, pct, batteryCharging, lowPower, wifiState, cellularBars, airplaneMode, mode, showPercent, tintKey].join("|");
+  const key = [sz, pct, batteryCharging, lowPower, wifiState, cellularBars, airplaneMode, mode, showPercent, tintKey, wifiState <= 0 ? cellType : ""].join("|");
 
   const root = duo.layer();
   // Persistent per-view render cache: survives proxy-wrapper identity changes.
@@ -258,7 +268,7 @@ function renderDuo(duo, tint, sz) {
     root.addSublayer_(dl);
   }
 
-  if (wifiState >= 0) {
+  if (wifiState >= 1 || (wifiState === 0 && !cellType && !airplaneMode)) {
     const wifiW = 21.0 * s;
     const a1 = UIBezierPath.bezierPath();
     a1.moveToPoint_([X(171), Y(194)]);
@@ -294,6 +304,16 @@ function renderDuo(duo, tint, sz) {
     tl.setPath_(tp.CGPath());
     tl.setFillColor_(activeCG);
     root.addSublayer_(tl);
+  } else if (!airplaneMode && cellType) {
+    // Wi-Fi 断开/关闭：圈圈中间显示蜂窝网络类型（5G/4G/LTE…）
+    const len = cellType.length;
+    const fs = (len <= 2 ? 150 : len === 3 ? 118 : 96) * s;
+    const lbl = UILabel.alloc().initWithFrame_([0, Y(215) - fs * 0.62, w, fs * 1.24]);
+    lbl.setText_(cellType);
+    lbl.setFont_(UIFont.systemFontOfSize_weight_(fs, 0.55));
+    lbl.setTextColor_(active);
+    lbl.setTextAlignment_(1);
+    duo.addSubview_(lbl);
   } else if (airplaneMode) {
     const YA = v => Y(v - 18.0);
     const p = UIBezierPath.bezierPath();
@@ -408,7 +428,7 @@ function updateBar(self, force) {
       // Cheap signature: if nothing that affects placement/visibility/data changed
       // and we walked recently, skip the tree walk. A forced settle walk follows.
       const sig = [enabled, hbW, hbH, wifiState, cellularBars, airplaneMode,
-        Math.round(batteryPct), batteryCharging, lowPower,
+        Math.round(batteryPct), batteryCharging, lowPower, cellType,
         P.showPercent, P.scale, P.colorMode, P.offsetX, P.offsetY,
         self.isHidden(), Math.round(self.alpha() * 10),
         host.isHidden(), Math.round(host.alpha() * 10),
@@ -431,9 +451,10 @@ function updateBar(self, force) {
       force = true;
     }
 
-    const state = { cluster: null, battRect: null, anyVisible: false, sigColor: null, lblColor: null };
+    const state = { cluster: null, battRect: null, anyVisible: false, sigColor: null, lblColor: null, cellType: "" };
     walkTree(host, host, hbW * 0.52, enabled, state, null);
     lastWalkAt = Date.now();
+    if (state.cellType) cellType = state.cellType;
 
     const winVisible = win && !win.isHidden() && win.alpha() > 0.05 && !self.isHidden() && self.alpha() > 0.05;
     const show = enabled && state.anyVisible && winVisible;

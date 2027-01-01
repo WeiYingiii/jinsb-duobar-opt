@@ -1,4 +1,4 @@
-// DuoBar 2.1.2 优化版 — 适配 iPhone 16 Pro Max（120Hz，scale 3）/ iOS 27.2.1
+// DuoBar 2.1.3 优化版 — 适配 iPhone 16 Pro Max（120Hz，scale 3）/ iOS 27.2.1
 // Same drawing/geometry as com.34306.duobar 2.0-beta.1; only scheduling/caching changed:
 //  1) Render cache stored on the duo layer's name. (The original WeakMap was keyed by the
 //     JS proxy wrapper, which jinsb recreates on every message, so it never hit and all
@@ -392,6 +392,15 @@ function updateBar(self, force) {
     let duo = host.viewWithTag_(TAG);
     const hb = host.bounds();
     const hbW = hb[2], hbH = hb[3];
+    // 宿主视图在窗口中的位置：下拉控制中心时宿主本身可能整体移位，
+    // 只锚定宿主内坐标不够，必须按屏幕坐标锚定。
+    const win = self.window();
+    let hostOriginX = 0, hostOriginY = 0, winW = hbW;
+    try {
+      const o = host.convertPoint_toView_([0, 0], win);
+      hostOriginX = o[0]; hostOriginY = o[1];
+      winW = win.bounds()[2] || hbW;
+    } catch (e) {}
 
     if (duo && !force) {
       // Cheap signature: if nothing that affects placement/visibility/data changed
@@ -400,7 +409,8 @@ function updateBar(self, force) {
         Math.round(batteryPct), batteryCharging, lowPower,
         P.showPercent, P.scale, P.colorMode, P.offsetX, P.offsetY,
         self.isHidden(), Math.round(self.alpha() * 10),
-        host.isHidden(), Math.round(host.alpha() * 10)].join("|");
+        host.isHidden(), Math.round(host.alpha() * 10),
+        Math.round(hostOriginX), Math.round(hostOriginY)].join("|");
       if (sig === lastSig && Date.now() - lastWalkAt < 1200) {
         scheduleSettle();
         return;
@@ -421,7 +431,6 @@ function updateBar(self, force) {
     walkTree(host, host, hbW * 0.52, enabled, state, null);
     lastWalkAt = Date.now();
 
-    const win = self.window();
     const winVisible = win && !win.isHidden() && win.alpha() > 0.05 && !self.isHidden() && self.alpha() > 0.05;
     const show = enabled && state.anyVisible && winVisible;
 
@@ -445,19 +454,19 @@ function updateBar(self, force) {
     let cx;
     if (state.cluster && state.cluster[2] > 1.0) {
       const clusterCx = state.cluster[0] + state.cluster[2] / 2;
-      const clusterRight = state.cluster[0] + state.cluster[2];
-      if (clusterRight > hbW * 0.82 && (hbW !== anchorW || clusterRight >= anchorRight - 2)) {
-        anchorCx = clusterCx;
-        anchorW = hbW;
+      const clusterRight = state.cluster[0] + state.cluster[2] + hostOriginX;  // 屏幕坐标
+      if (clusterRight > winW * 0.82 && (winW !== anchorW || clusterRight >= anchorRight - 2)) {
+        anchorCx = clusterCx + hostOriginX;   // 锚点存屏幕坐标
+        anchorW = winW;
         anchorRight = clusterRight;
         cx = clusterCx;
       } else if (anchorCx && anchorW) {
-        cx = anchorCx * (hbW / anchorW);
+        cx = anchorCx * (winW / anchorW) - hostOriginX;
       } else {
-        cx = hbW - 40.0;
+        cx = winW - 40.0 - hostOriginX;
       }
     } else {
-      cx = anchorCx && anchorW ? anchorCx * (hbW / anchorW) : hbW - sz / 2 - 10.0;
+      cx = anchorCx && anchorW ? anchorCx * (winW / anchorW) - hostOriginX : hbW - sz / 2 - 10.0;
     }
     cx += P.offsetX;
     const fx = snap(cx - sz / 2), fy = snap(cy - sz / 2);

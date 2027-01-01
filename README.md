@@ -1,16 +1,16 @@
-DuoBar 2.1.3 优化版（中文设置界面）（仅 DuoBar 一个插件）
+DuoBar 2.1.4 优化版（中文设置界面）（仅 DuoBar 一个插件）
 目标设备：iPhone 16 Pro Max / iOS 27.2.1，jinsb（Terminus RemoteCall 注入）
 
 文件：
 - repo.json                                  插件源（只有一个包）
-- packages/com.34306.duobar-2.1.3.json       DuoBar 包本体
+- packages/com.34306.duobar-2.1.4.json       DuoBar 包本体
 - tweak.js                                   同一份脚本的明文，方便查看/改
 
 安装：
 1. 把 repo.json 和 packages/ 整个目录托管到任意 HTTPS 静态地址（GitHub 仓库 raw 链接即可，
    注意 packages/ 相对路径要保持）。
 2. jinsb -> Sources 添加 repo.json 的地址。
-3. 安装/更新 DuoBar 2.1.3（id 与原版相同，设置保留；版本号更高，会盖过原源的 2.0-beta.1）。
+3. 安装/更新 DuoBar 2.1.4（id 与原版相同，设置保留；版本号更高，会盖过原源的 2.0-beta.1）。
 4. Tweaks 里把 DuoBar 关掉再打开，让新脚本生效。若 jinsb 本身还没注入，按 Terminus 的
    说明先完整重启一次再跑 RemoteCall 注入。
 

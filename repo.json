@@ -5,13 +5,13 @@
   {
    "id": "com.34306.duobar",
    "name": "DuoBar",
-   "version": "2.1.3",
+   "version": "2.1.4",
    "author": "34306（优化版）",
-   "description": "iPhone Duo 风格三合一圆形指示器：电量、Wi-Fi、蜂窝信号与飞行模式。针对 iPhone 16 Pro Max / iOS 27.2.1 优化：修复渲染缓存、120Hz 下节流布局、下拉控制中心/通知栏时按屏幕坐标锚定右侧不跑到中间。",
+   "description": "iPhone Duo 风格三合一圆形指示器：电量、Wi-Fi、蜂窝信号与飞行模式。针对 iPhone 16 Pro Max / iOS 27.2.1 优化：修复渲染缓存、120Hz 节流、下拉按屏幕坐标锚定右侧、过渡后图标消失自恢复、避免置顶触发 layout 循环。",
    "section": "状态栏",
    "only": "bar",
-   "file": "packages/com.34306.duobar-2.1.3.json",
-   "sha256": "250540de291ad3a4b810a8cf21e3b17f148af556dc093fd1bc524e2869ef0f5e"
+   "file": "packages/com.34306.duobar-2.1.4.json",
+   "sha256": "5bfbc01a75d721ce8d662d366d25c5eccb4073ea078022993a14cefd20a9ad34"
   }
  ]
 }

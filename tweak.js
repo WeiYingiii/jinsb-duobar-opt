@@ -1,4 +1,4 @@
-// DuoBar 2.1.3 优化版 — 适配 iPhone 16 Pro Max（120Hz，scale 3）/ iOS 27.2.1
+// DuoBar 2.1.4 优化版 — 适配 iPhone 16 Pro Max（120Hz，scale 3）/ iOS 27.2.1
 // Same drawing/geometry as com.34306.duobar 2.0-beta.1; only scheduling/caching changed:
 //  1) Render cache stored on the duo layer's name. (The original WeakMap was keyed by the
 //     JS proxy wrapper, which jinsb recreates on every message, so it never hit and all
@@ -397,9 +397,11 @@ function updateBar(self, force) {
     const win = self.window();
     let hostOriginX = 0, hostOriginY = 0, winW = hbW;
     try {
-      const o = host.convertPoint_toView_([0, 0], win);
-      hostOriginX = o[0]; hostOriginY = o[1];
-      winW = win.bounds()[2] || hbW;
+      if (win) {
+        const o = host.convertPoint_toView_([0, 0], win);
+        if (Math.abs(o[0]) < 4000 && Math.abs(o[1]) < 4000) { hostOriginX = o[0]; hostOriginY = o[1]; }
+        winW = win.bounds()[2] || hbW;
+      }
     } catch (e) {}
 
     if (duo && !force) {
@@ -418,7 +420,9 @@ function updateBar(self, force) {
       lastSig = sig;
     }
 
+    let created = false;
     if (!duo) {
+      created = true;
       duo = UIView.alloc().initWithFrame_([0, 0, 28, 28]);
       duo.setTag_(TAG);
       duo.setUserInteractionEnabled_(false);
@@ -437,10 +441,12 @@ function updateBar(self, force) {
     if (!show) {
       let applied = null;
       try { applied = duo.accessibilityIdentifier(); } catch (e) {}
-      if (applied !== "hidden") {
+      if (applied !== "hidden" || !duo.isHidden()) {
         duo.setHidden_(true);
         try { duo.setAccessibilityIdentifier_("hidden"); } catch (e) {}
       }
+      // 过渡动画中图标组暂时不可见时，稍后强制复查，避免回到桌面后图标消失不恢复
+      if (enabled && winVisible && !state.anyVisible) scheduleSettle();
       return;
     }
 
@@ -469,6 +475,9 @@ function updateBar(self, force) {
       cx = anchorCx && anchorW ? anchorCx * (winW / anchorW) - hostOriginX : hbW - sz / 2 - 10.0;
     }
     cx += P.offsetX;
+    // 屏幕坐标钳制，避免异常锚点把图标推出屏幕
+    const screenCx = Math.max(sz / 2, Math.min(winW - sz / 2, cx + hostOriginX));
+    cx = screenCx - hostOriginX;
     const fx = snap(cx - sz / 2), fy = snap(cy - sz / 2);
 
     const frameSig = fx + "," + fy + "," + sz;
@@ -478,8 +487,10 @@ function updateBar(self, force) {
       duo.setFrame_([fx, fy, sz, sz]);
       duo.setHidden_(false);
       try { duo.setAccessibilityIdentifier_(frameSig); } catch (e) {}
+    } else if (duo.isHidden()) {
+      duo.setHidden_(false);
     }
-    if (force) host.bringSubviewToFront_(duo);
+    if (created) host.bringSubviewToFront_(duo);  // 只在新建时置顶，避免反复置顶触发 layout 循环
 
     const tint = state.sigColor || state.lblColor || colors().white;
     renderDuo(duo, tint, sz);

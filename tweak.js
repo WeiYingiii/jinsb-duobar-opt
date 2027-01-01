@@ -1,4 +1,4 @@
-// DuoBar 2.1.1 优化版 — 适配 iPhone 16 Pro Max（120Hz，scale 3）/ iOS 27.2.1
+// DuoBar 2.1.2 优化版 — 适配 iPhone 16 Pro Max（120Hz，scale 3）/ iOS 27.2.1
 // Same drawing/geometry as com.34306.duobar 2.0-beta.1; only scheduling/caching changed:
 //  1) Render cache stored on the duo layer's name. (The original WeakMap was keyed by the
 //     JS proxy wrapper, which jinsb recreates on every message, so it never hit and all
@@ -337,6 +337,9 @@ let lastWalkAt = 0;
 let lastSig = "";
 let trailing = false;   // throttled layout -> one settle update
 let settling = false;   // signature-skipped layout -> one forced walk
+let anchorCx = 0;       // 图标组在正常状态栏（靠右）时的中心 x，下拉控制中心/通知时锚定在此
+let anchorW = 0;        // 记录 anchorCx 时的状态栏宽度（旋转时按比例换算）
+let anchorRight = 0;    // 记录锚点时图标组的右边缘，下拉动画中右边缘一离开最大值就冻结锚点
 
 function scheduleTrailing() {
   if (trailing) return;
@@ -436,7 +439,27 @@ function updateBar(self, force) {
     const base = Math.max(20.0, Math.min(36.0, anchorH * 2.0));
     const sz = Math.round(Math.max(12.0, Math.min(64.0, base * (P.scale / 100.0))));
     const cy = (state.battRect ? (state.battRect[1] + state.battRect[3] / 2) : (state.cluster ? (state.cluster[1] + state.cluster[3] / 2) : hbH / 2)) - P.offsetY;
-    const cx = ((state.cluster && state.cluster[2] > 1.0) ? (state.cluster[0] + state.cluster[2] / 2) : (hbW - sz / 2 - 10.0)) + P.offsetX;
+    // 下拉控制中心/通知栏时，系统会把信号/Wi-Fi/电池图标组移到屏幕中间，
+    // 若按图标组中心定位，Duo 图标会跟着跑到中间。改为：图标组靠右（正常状态栏）
+    // 时记录其中心为锚点；图标组离开右边缘时，x 锚定在记录位置（y 仍跟随当前行）。
+    let cx;
+    if (state.cluster && state.cluster[2] > 1.0) {
+      const clusterCx = state.cluster[0] + state.cluster[2] / 2;
+      const clusterRight = state.cluster[0] + state.cluster[2];
+      if (clusterRight > hbW * 0.82 && (hbW !== anchorW || clusterRight >= anchorRight - 2)) {
+        anchorCx = clusterCx;
+        anchorW = hbW;
+        anchorRight = clusterRight;
+        cx = clusterCx;
+      } else if (anchorCx && anchorW) {
+        cx = anchorCx * (hbW / anchorW);
+      } else {
+        cx = hbW - 40.0;
+      }
+    } else {
+      cx = anchorCx && anchorW ? anchorCx * (hbW / anchorW) : hbW - sz / 2 - 10.0;
+    }
+    cx += P.offsetX;
     const fx = snap(cx - sz / 2), fy = snap(cy - sz / 2);
 
     const frameSig = fx + "," + fy + "," + sz;

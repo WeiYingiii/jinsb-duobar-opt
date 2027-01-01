@@ -1,0 +1,17 @@
+{
+ "name": "DuoBar Optimized",
+ "description": "DuoBar only, optimized for iPhone 16 Pro Max / iOS 27.2.1 (jinsb / Terminus)",
+ "packages": [
+  {
+   "id": "com.34306.duobar",
+   "name": "DuoBar",
+   "version": "2.1.0",
+   "author": "34306 (optimized build)",
+   "description": "iPhone Duo 3-in-1 circular battery, Wi-Fi, cellular, and airplane mode indicator. Optimized for iPhone 16 Pro Max / iOS 27.2.1: render cache fixed, layout throttled for 120Hz, far fewer SpringBoard calls.",
+   "section": "Status Bar",
+   "only": "bar",
+   "file": "packages/com.34306.duobar-2.1.0.json",
+   "sha256": "1d3e5266618cfff5c616cde08c8204a077135dae92d7c3d1f963d9df9c7ce022"
+  }
+ ]
+}

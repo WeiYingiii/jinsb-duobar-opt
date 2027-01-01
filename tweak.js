@@ -1,4 +1,4 @@
-// DuoBar 2.1.4 优化版 — 适配 iPhone 16 Pro Max（120Hz，scale 3）/ iOS 27.2.1
+// DuoBar 2.1.5 优化版 — 适配 iPhone 16 Pro Max（120Hz，scale 3）/ iOS 27.2.1
 // Same drawing/geometry as com.34306.duobar 2.0-beta.1; only scheduling/caching changed:
 //  1) Render cache stored on the duo layer's name. (The original WeakMap was keyed by the
 //     JS proxy wrapper, which jinsb recreates on every message, so it never hit and all
@@ -475,8 +475,8 @@ function updateBar(self, force) {
       cx = anchorCx && anchorW ? anchorCx * (winW / anchorW) - hostOriginX : hbW - sz / 2 - 10.0;
     }
     cx += P.offsetX;
-    // 屏幕坐标钳制，避免异常锚点把图标推出屏幕
-    const screenCx = Math.max(sz / 2, Math.min(winW - sz / 2, cx + hostOriginX));
+    // 只做极端值防护，水平偏移完整生效（不钳制到屏幕边缘内）
+    const screenCx = Math.max(-sz, Math.min(winW + sz, cx + hostOriginX));
     cx = screenCx - hostOriginX;
     const fx = snap(cx - sz / 2), fy = snap(cy - sz / 2);
 
@@ -501,6 +501,7 @@ function updateBar(self, force) {
 }
 
 function refreshAll() {
+  readPrefs();
   for (const bar of views("STUIStatusBar")) {
     try { updateBar(bar, true); } catch (e) {}
   }

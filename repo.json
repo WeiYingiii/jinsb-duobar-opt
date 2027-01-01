@@ -1,17 +1,17 @@
 {
- "name": "DuoBar Optimized",
- "description": "DuoBar only, optimized for iPhone 16 Pro Max / iOS 27.2.1 (jinsb / Terminus)",
+ "name": "DuoBar 优化版",
+ "description": "仅 DuoBar 一个插件，针对 iPhone 16 Pro Max / iOS 27.2.1 优化（jinsb / Terminus）",
  "packages": [
   {
    "id": "com.34306.duobar",
    "name": "DuoBar",
-   "version": "2.1.0",
-   "author": "34306 (optimized build)",
-   "description": "iPhone Duo 3-in-1 circular battery, Wi-Fi, cellular, and airplane mode indicator. Optimized for iPhone 16 Pro Max / iOS 27.2.1: render cache fixed, layout throttled for 120Hz, far fewer SpringBoard calls.",
-   "section": "Status Bar",
+   "version": "2.1.1",
+   "author": "34306（优化版）",
+   "description": "iPhone Duo 风格三合一圆形指示器：电量、Wi-Fi、蜂窝信号与飞行模式。针对 iPhone 16 Pro Max / iOS 27.2.1 优化：修复渲染缓存、120Hz 下节流布局、大幅减少 SpringBoard 调用，更丝滑流畅。",
+   "section": "状态栏",
    "only": "bar",
-   "file": "packages/com.34306.duobar-2.1.0.json",
-   "sha256": "1d3e5266618cfff5c616cde08c8204a077135dae92d7c3d1f963d9df9c7ce022"
+   "file": "packages/com.34306.duobar-2.1.1.json",
+   "sha256": "a691d5845baef582b4a7d84aca9f5147780b54c94ac2a5857040d81aeebe069c"
   }
  ]
 }

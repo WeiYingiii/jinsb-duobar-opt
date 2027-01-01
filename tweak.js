@@ -1,4 +1,4 @@
-// DuoBar 2.1.0-opt — optimized for iPhone 16 Pro Max (120Hz, scale 3) / iOS 27.2.1
+// DuoBar 2.1.1 优化版 — 适配 iPhone 16 Pro Max（120Hz，scale 3）/ iOS 27.2.1
 // Same drawing/geometry as com.34306.duobar 2.0-beta.1; only scheduling/caching changed:
 //  1) Render cache stored on the duo layer's name. (The original WeakMap was keyed by the
 //     JS proxy wrapper, which jinsb recreates on every message, so it never hit and all
@@ -36,11 +36,13 @@ const PX = (typeof device !== "undefined" && device && device.scale) || 3;
 const snap = v => Math.round(v * PX) / PX;
 
 // ---- cached prefs (pref() is local, but no need to re-read 5x per update) ----
-const P = { showPercent: true, scale: 100, colorMode: "Adaptive", offsetX: 0, offsetY: 0 };
+const P = { showPercent: true, scale: 100, colorMode: "自适应", offsetX: 0, offsetY: 0 };
 function readPrefs() {
   P.showPercent = pref("showPercent") !== false;
   P.scale = Number(pref("scale")) || 100;
-  P.colorMode = pref("colorMode") || "Adaptive";
+  // 兼容旧版英文选项值
+  const cm = pref("colorMode");
+  P.colorMode = cm === "White" ? "白色" : cm === "Black" ? "黑色" : (cm === "白色" || cm === "黑色") ? cm : "自适应";
   P.offsetX = Number(pref("offsetX")) || 0;
   P.offsetY = Number(pref("offsetY")) || 0;
 }
@@ -173,12 +175,12 @@ function renderDuo(duo, tint, sz) {
   const col = colors();
 
   let active = tint || col.white;
-  if (mode === "White") active = col.white;
-  if (mode === "Black") active = col.black;
+  if (mode === "白色") active = col.white;
+  if (mode === "黑色") active = col.black;
 
   let tintKey = mode;
-  if (mode === "Adaptive") {
-    try { tintKey = String(active.description()); } catch (e) { tintKey = "Adaptive?"; }
+  if (mode === "自适应") {
+    try { tintKey = String(active.description()); } catch (e) { tintKey = "自适应?"; }
   }
   const key = [sz, pct, batteryCharging, lowPower, wifiState, cellularBars, airplaneMode, mode, showPercent, tintKey].join("|");
 
@@ -196,7 +198,7 @@ function renderDuo(duo, tint, sz) {
   const oldViews = duo.subviews() || [];
   for (let i = oldViews.length - 1; i >= 0; i--) oldViews[i].removeFromSuperview();
 
-  const isBlack = (mode === "Black");
+  const isBlack = (mode === "黑色");
   const inactiveCG = isBlack ? col.inactiveBCG : col.inactiveWCG;
   const activeCG = active.CGColor();
 
